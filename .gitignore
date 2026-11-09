@@ -1,0 +1,14 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+.tools/
+tools/rustup-init.exe
+*.log
+.DS_Store
+release/
+.env
+.env.*
+!.env.example
+*.pem
+*.key
