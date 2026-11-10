@@ -5,6 +5,7 @@ mod display;
 mod display_config;
 mod model;
 mod monitor_identity;
+mod tray_icon;
 mod wmi;
 mod worker;
 
@@ -322,13 +323,11 @@ fn main() {
                     &quit,
                 ],
             )?;
-            let mut tray = TrayIconBuilder::new()
+            let tray = TrayIconBuilder::new()
                 .tooltip("LumaTray")
                 .menu(&menu)
+                .icon(crate::tray_icon::sun())
                 .show_menu_on_left_click(false);
-            if let Some(icon) = app.default_window_icon() {
-                tray = tray.icon(icon.clone());
-            }
             tray.on_menu_event(|app, event| match event.id.as_ref() {
                 "open" => show_main(app),
                 "hotkeys" => {

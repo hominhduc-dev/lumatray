@@ -1,6 +1,6 @@
 [package]
 name = "easyadjustbrightness"
-version = "0.2.0"
+version = "0.2.1"
 description = "Windows DDC/CI brightness control with customizable global hotkeys"
 authors = ["Ho Minh Duc"]
 repository = "https://github.com/hominhduc-dev/lumatray"
