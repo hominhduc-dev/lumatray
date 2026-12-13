@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.2 — 2026-12-13
+
+Switch Windows between light and dark mode using the sun and moon buttons on the Displays tab. The tray icon and brightness overlay now follow the Windows system theme.
+
 ## 0.2.1 — 2026-11-10
 
 Use a dedicated alpha-transparent sun glyph in the system tray, removing the dark square background. Keep the existing app and installer icons.

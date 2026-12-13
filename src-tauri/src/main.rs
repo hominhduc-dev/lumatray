@@ -332,54 +332,55 @@ fn main() {
                 .menu(&menu)
                 .icon(crate::tray_icon::sun(system_light))
                 .show_menu_on_left_click(false);
-            let tray = tray.on_menu_event(|app, event| match event.id.as_ref() {
-                "open" => show_main(app),
-                "hotkeys" => {
-                    show_main(app);
-                    let _ = app.emit("navigate", "hotkeys");
-                }
-                "settings" => {
-                    show_main(app);
-                    let _ = app.emit("navigate", "settings");
-                }
-                "rescan" => {
-                    let worker = app.state::<Worker>().inner().clone();
-                    let app = app.clone();
-                    std::thread::spawn(move || {
-                        if let Err(error) = worker.request(Job::Scan) {
-                            let _ = app.emit("operation-error", error);
-                        }
-                    });
-                }
-                "night" | "work" | "maximum" => {
-                    let amount = match event.id.as_ref() {
-                        "night" => 25,
-                        "work" => 60,
-                        _ => 100,
-                    };
-                    let binding = Binding {
-                        id: format!("tray-{}", event.id.as_ref()),
-                        shortcut: String::new(),
-                        action: Action::Set,
-                        target: "all".into(),
-                        amount,
-                    };
-                    let _ = app.state::<Worker>().0.send(Job::Hotkey(binding));
-                }
-                "quit" => app.exit(0),
-                _ => {}
-            })
-            .on_tray_icon_event(|tray, event| {
-                if let TrayIconEvent::Click {
-                    button: MouseButton::Left,
-                    button_state: MouseButtonState::Up,
-                    ..
-                } = event
-                {
-                    show_main(tray.app_handle());
-                }
-            })
-            .build(app)?;
+            let tray = tray
+                .on_menu_event(|app, event| match event.id.as_ref() {
+                    "open" => show_main(app),
+                    "hotkeys" => {
+                        show_main(app);
+                        let _ = app.emit("navigate", "hotkeys");
+                    }
+                    "settings" => {
+                        show_main(app);
+                        let _ = app.emit("navigate", "settings");
+                    }
+                    "rescan" => {
+                        let worker = app.state::<Worker>().inner().clone();
+                        let app = app.clone();
+                        std::thread::spawn(move || {
+                            if let Err(error) = worker.request(Job::Scan) {
+                                let _ = app.emit("operation-error", error);
+                            }
+                        });
+                    }
+                    "night" | "work" | "maximum" => {
+                        let amount = match event.id.as_ref() {
+                            "night" => 25,
+                            "work" => 60,
+                            _ => 100,
+                        };
+                        let binding = Binding {
+                            id: format!("tray-{}", event.id.as_ref()),
+                            shortcut: String::new(),
+                            action: Action::Set,
+                            target: "all".into(),
+                            amount,
+                        };
+                        let _ = app.state::<Worker>().0.send(Job::Hotkey(binding));
+                    }
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, event| {
+                    if let TrayIconEvent::Click {
+                        button: MouseButton::Left,
+                        button_state: MouseButtonState::Up,
+                        ..
+                    } = event
+                    {
+                        show_main(tray.app_handle());
+                    }
+                })
+                .build(app)?;
             windows_theme::watch(app.handle().clone(), tray, system_light);
             let osd = tauri::WebviewWindowBuilder::new(
                 app,
