@@ -21,6 +21,7 @@ function BrightnessSun({ value }: { value: number }) {
 }
 
 function Osd() {
+  const [systemLight, setSystemLight] = useState(false);
   const [value, setValue] = useState(0);
   const [shown, setShown] = useState(false);
   const [message, setMessage] = useState('');
@@ -31,6 +32,7 @@ function Osd() {
   const latest = useRef<{ brightness: number | null; label: string }>({ brightness: 0, label: 'Độ sáng màn hình' });
   useEffect(() => {
     const subscriptions = [
+      listen<boolean>('system-light-changed', event => setSystemLight(event.payload)),
       listen<string>('operation-error', event => setMessage(event.payload)),
       listen<{ brightness: number | null; label: string }>('hotkey-applied', event => {
         latest.current = event.payload;
@@ -52,7 +54,7 @@ function Osd() {
         if (visible.current) { reveal(); }
         else {
           visible.current = true;
-          void invoke('osd_visible', { visible: true }).then(() => {
+          void invoke<boolean>('system_light').then(setSystemLight).then(() => invoke('osd_visible', { visible: true })).then(() => {
             requestAnimationFrame(() => requestAnimationFrame(reveal));
           });
         }
@@ -63,7 +65,7 @@ function Osd() {
       clearTimeout(timer.current); clearTimeout(hideTimer.current);
     };
   }, []);
-  return <div className={`osd-shell ${shown ? 'shown' : ''}`}>
+  return <div className={`osd-shell ${systemLight ? 'system-light' : ''} ${shown ? 'shown' : ''}`}>
     <div className="osd-indicator" title={message || `${label}: ${value}%`}>
       <BrightnessSun value={value}/>
       <div className="osd-slider-area">
@@ -80,6 +82,7 @@ function App() {
   const [tab, setTab] = useState<'displays' | 'hotkeys' | 'settings'>('displays');
   const [autostart, setAutostart] = useState<boolean | null>(null);
   const [changingStartup, setChangingStartup] = useState(false);
+  const [changingTheme, setChangingTheme] = useState(false);
   const [notices, setNotices] = useState('');
   const [monitors, setMonitors] = useState<Monitor[]>([]);
   const [settings, setSettings] = useState<Settings>({ bindings: [] });
@@ -185,12 +188,27 @@ function App() {
     catch (error) { report(error); }
     finally { setChangingStartup(false); }
   }
+  async function applyWindowsTheme(light: boolean) {
+    setChangingTheme(true);
+    setNotice(null);
+    try {
+      await invoke('set_windows_theme', { light });
+      setNotice({ text: light ? 'Đã áp dụng giao diện sáng cho Windows.' : 'Đã áp dụng giao diện tối cho Windows.', error: false });
+    } catch (error) { report(error); }
+    finally { setChangingTheme(false); }
+  }
   const pretty = (shortcut: string) => shortcut.replace(/ArrowUp/g, '↑').replace(/ArrowDown/g, '↓').replace(/ArrowLeft/g, '←').replace(/ArrowRight/g, '→').replace(/Key|Digit/g, '').replace(/Super/g, 'Win').split('+').join(' + ');
 
   return <div className="app-shell">
     <header className="app-header">
       <div className="brand"><span className="brand-symbol"><Sun size={19}/></span><h1>Luma<span>Tray</span></h1></div>
-      <button className="icon-button" title="Quét lại màn hình" aria-label="Quét lại màn hình" onClick={() => void refresh()} disabled={!native || loading || working}><RefreshCw size={16} className={loading ? 'spin' : ''}/></button>
+      <div className="header-actions">
+        {tab === 'displays' && <div className="theme-actions" role="group" aria-label="Giao diện Windows" aria-busy={changingTheme}>
+          <button className="icon-button" title="Giao diện sáng Windows" aria-label="Giao diện sáng Windows" disabled={!native || changingTheme} onClick={() => void applyWindowsTheme(true)}><Sun size={16} aria-hidden="true"/></button>
+          <button className="icon-button" title="Giao diện tối Windows" aria-label="Giao diện tối Windows" disabled={!native || changingTheme} onClick={() => void applyWindowsTheme(false)}><Moon size={16} aria-hidden="true"/></button>
+        </div>}
+        <button className="icon-button" title="Quét lại màn hình" aria-label="Quét lại màn hình" onClick={() => void refresh()} disabled={!native || loading || working}><RefreshCw size={16} className={loading ? 'spin' : ''}/></button>
+      </div>
     </header>
     <nav className="tabs" aria-label="Điều hướng">
       <button className={tab === 'displays' ? 'active' : ''} onClick={() => setTab('displays')}><MonitorIcon size={15}/>Màn hình <span className="count">{monitors.length}</span></button>

@@ -1,7 +1,8 @@
 //! A separate alpha-transparent tray glyph; the app/installer icon stays intact.
 use tauri::image::Image;
 
-pub fn sun() -> Image<'static> {
+pub fn sun(system_light: bool) -> Image<'static> {
+    let tone = if system_light { 0 } else { 255 };
     const SIZE: u32 = 32;
     const SAMPLES: u32 = 4;
     let mut rgba = Vec::with_capacity((SIZE * SIZE * 4) as usize);
@@ -29,7 +30,7 @@ pub fn sun() -> Image<'static> {
             if alpha == 0 {
                 rgba.extend_from_slice(&[0, 0, 0, 0]);
             } else {
-                rgba.extend_from_slice(&[216, 233, 172, alpha]);
+                rgba.extend_from_slice(&[tone, tone, tone, alpha]);
             }
         }
     }

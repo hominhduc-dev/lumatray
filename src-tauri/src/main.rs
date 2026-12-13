@@ -6,6 +6,7 @@ mod display_config;
 mod model;
 mod monitor_identity;
 mod tray_icon;
+mod windows_theme;
 mod wmi;
 mod worker;
 
@@ -255,6 +256,8 @@ fn main() {
             third_party_notices,
             get_autostart,
             set_autostart,
+            windows_theme::set_windows_theme,
+            windows_theme::system_light,
             pause_hotkeys,
             osd_visible,
             preview_osd
@@ -323,12 +326,13 @@ fn main() {
                     &quit,
                 ],
             )?;
+            let system_light = windows_theme::system_light();
             let tray = TrayIconBuilder::new()
                 .tooltip("LumaTray")
                 .menu(&menu)
-                .icon(crate::tray_icon::sun())
+                .icon(crate::tray_icon::sun(system_light))
                 .show_menu_on_left_click(false);
-            tray.on_menu_event(|app, event| match event.id.as_ref() {
+            let tray = tray.on_menu_event(|app, event| match event.id.as_ref() {
                 "open" => show_main(app),
                 "hotkeys" => {
                     show_main(app);
@@ -376,6 +380,7 @@ fn main() {
                 }
             })
             .build(app)?;
+            windows_theme::watch(app.handle().clone(), tray, system_light);
             let osd = tauri::WebviewWindowBuilder::new(
                 app,
                 "osd",
